@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Categoria {
+  id                    Int                    @id @default(autoincrement())
+  nome                  String
+  descricao             String
+  slug                  String                  @unique
+  status                Boolean                 @default(true)
+  subcategoriasNivel1   SubcategoriaNivel1[]
+  produtos              Produto[]
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@map("categorias")
+}
+
+model SubcategoriaNivel1 {
+  id                    Int                    @id @default(autoincrement())
+  nome                  String
+  descricao             String
+  slug                  String                  @unique
+  status                Boolean                 @default(true)
+  categoriaId           Int
+  categoria             Categoria              @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  subcategoriasNivel2   SubcategoriaNivel2[]
+  produtos              Produto[]
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@map("subcategorias_nivel1")
+}
+
+model SubcategoriaNivel2 {
+  id                    Int                    @id @default(autoincrement())
+  nome                  String
+  descricao             String
+  slug                  String                  @unique
+  status                Boolean                 @default(true)
+  subcategoriaNivel1Id  Int
+  subcategoriaNivel1    SubcategoriaNivel1     @relation(fields: [subcategoriaNivel1Id], references: [id], onDelete: Cascade)
+  subcategoriasNivel3   SubcategoriaNivel3[]
+  produtos              Produto[]
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@map("subcategorias_nivel2")
+}
+
+model SubcategoriaNivel3 {
+  id                    Int                    @id @default(autoincrement())
+  nome                  String
+  descricao             String
+  slug                  String                  @unique
+  status                Boolean                 @default(true)
+  subcategoriaNivel2Id  Int
+  subcategoriaNivel2    SubcategoriaNivel2     @relation(fields: [subcategoriaNivel2Id], references: [id], onDelete: Cascade)
+  produtos              Produto[]
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  @@map("subcategorias_nivel3")
+}
+
+model Produto {
+  id                    Int                  @id @default(autoincrement())
+  nome                  String
+  descricao             String
+  sku                   String               @unique
+  codigoBarras          String?
+  preco                 Float
+  precoPromocional      Float?
+  status                Boolean              @default(false)
+  categoriaId           Int
+  categoria             Categoria            @relation(fields: [categoriaId], references: [id])
+  subcategoriaNivel1Id  Int?
+  subcategoriaNivel1    SubcategoriaNivel1?   @relation(fields: [subcategoriaNivel1Id], references: [id], onDelete: SetNull)
+  subcategoriaNivel2Id  Int?
+  subcategoriaNivel2    SubcategoriaNivel2?   @relation(fields: [subcategoriaNivel2Id], references: [id], onDelete: SetNull)
+  subcategoriaNivel3Id  Int?
+  subcategoriaNivel3    SubcategoriaNivel3?   @relation(fields: [subcategoriaNivel3Id], references: [id], onDelete: SetNull)
+  imagens               ImagemProduto[]
+  estoques              Estoque[]
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@map("produtos")
+}
+
+model ImagemProduto {
+  id        Int      @id @default(autoincrement())
+  url       String
+  produtoId Int
+  produto   Produto  @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("imagens_produto")
+}
+
+model Loja {
+  id                  Int       @id @default(autoincrement())
+  nome                String
+  tipo                String    // FISICA | ONLINE
+  endereco            String?
+  horarioFuncionamento String?
+  status              Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@map("lojas")
+}
+
+model Estoque {
+  id        Int      @id @default(autoincrement())
+  produtoId Int
+  lojaIds   String[] @default([])
+  cores     String[] @default([])
+  tamanhos  String[] @default([])
+  quantidade Int     @default(0)
+  produto   Produto  @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("estoques")
+}
+
+model Log {
+  id         Int      @id @default(autoincrement())
+  entidade   String   // Produto | Categoria | Loja
+  entidadeId Int
+  acao       String   // CREATE | UPDATE | DELETE | INATIVAR
+  usuario    String
+  createdAt  DateTime @default(now())
+
+  @@map("logs")
+}
+
